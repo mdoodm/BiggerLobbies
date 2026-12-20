@@ -179,4 +179,10 @@ Found a bug, or ran a big session? [Open an issue](https://github.com/mdoodm/Big
 
 ## Credits
 
-BiggerLobbies was created by **Bars** ([ifBars/BiggerLobbies](https://github.com/ifBars/BiggerLobbies)). This fork, with the 0.4.7 update and everything since, is by [mdoodm](https://github.com/mdoodm), with AI assistance. Released under the [MIT licence](LICENSE).
+BiggerLobbies was created by **Bars** ([ifBars/BiggerLobbies](https://github.com/ifBars/BiggerLobbies)). This fork, with the 0.4.7 update and everything since, is by [mdoodm](https://github.com/mdoodm), with AI assistance.
+
+## License
+
+BiggerLobbies is distributed under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later).
+
+It is based on and contains code by Bars ([ifBars/BiggerLobbies](https://github.com/ifBars/BiggerLobbies)), originally released under the MIT licence. That MIT copyright and permission notice is kept in [LICENSE-MIT](LICENSE-MIT) and still applies to those portions.
