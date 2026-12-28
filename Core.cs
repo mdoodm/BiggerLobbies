@@ -7,6 +7,7 @@ using MelonLoader;
 using Constants = BiggerLobbies.Utils.Constants; // Steamworks has a Constants class too
 
 [assembly: MelonInfo(typeof(BiggerLobbies.Core), Constants.MELON_NAME, Constants.MOD_VERSION, Constants.MOD_AUTHOR)]
+[assembly: MelonAdditionalCredits(Constants.ORIGINAL_AUTHOR)]
 [assembly: MelonGame(Constants.Game.GAME_STUDIO, Constants.Game.GAME_NAME)]
 [assembly: MelonIncompatibleAssemblies("ModManager&PhoneApp")]
 // Each build declares its backend so MelonLoader skips the other build's DLL before any of its code runs.

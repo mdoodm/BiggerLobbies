@@ -2,6 +2,13 @@
 
 Versions from 2.3.0 are for **Schedule I 0.4.9**; 2.2.0 and earlier are for **0.4.7** and don't work on 0.4.9. All need MelonLoader v0.7.3 or later. Only the host needs the mod. Up to 2.0.3 they were for the default (Il2Cpp) branch only; from 2.1.0 there's a build for each branch.
 
+## 2.3.1
+
+### Fixed
+- The MelonLoader log and mod list apps name Mdoodm as the author of this version. Bars, who created the original mod, is listed under MelonLoader's additional credits.
+
+Nothing else changed since 2.3.0.
+
 ## 2.3.0
 
 For **Schedule I 0.4.9**, on both Steam branches. The game rewrote its Steam lobby code and rearranged its settings screen, so 2.2.0 stops loading there: lobbies stay at 4 and Host settings is missing. This version needs 0.4.9; stay on 2.2.0 for 0.4.7.

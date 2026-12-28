@@ -14,8 +14,10 @@
 #else
         public const string MELON_NAME = MOD_NAME;
 #endif
-        public const string MOD_VERSION = "2.3.0";
-        public const string MOD_AUTHOR = "Bars";
+        public const string MOD_VERSION = "2.3.1";
+        public const string MOD_AUTHOR = "Mdoodm";
+        /// <summary>Creator of the original mod. MelonLoader lists it under "additional credits".</summary>
+        public const string ORIGINAL_AUTHOR = "Bars";
 
         /// <summary>Shown in the bottom-left corner of the screen and of Host settings.</summary>
         public const string CREDIT = MOD_NAME + " V" + MOD_VERSION + " by Mdoodm";

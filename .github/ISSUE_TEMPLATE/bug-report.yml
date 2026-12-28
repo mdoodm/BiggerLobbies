@@ -19,8 +19,8 @@ body:
     id: version
     attributes:
       label: BiggerLobbies version
-      description: Shown near the top of `MelonLoader\Latest.log`, for example `BiggerLobbies v2.3.0` or `BiggerLobbies (Mono) v2.3.0`.
-      placeholder: 2.3.0
+      description: Shown near the top of `MelonLoader\Latest.log`, for example `BiggerLobbies v2.3.1` or `BiggerLobbies (Mono) v2.3.1`.
+      placeholder: 2.3.1
     validations:
       required: true
   - type: dropdown
