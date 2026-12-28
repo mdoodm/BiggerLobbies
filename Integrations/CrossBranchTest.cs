@@ -7,10 +7,10 @@ namespace BiggerLobbies.Integrations;
 
 // Testing only: lets a player on the other Steam branch (Il2Cpp default vs Mono alternate) join.
 //
-// The only cross-branch block is on the joining player's game: SteamLobbyService.OnLobbyEntered
-// compares the lobby's "version" data with its own Application.version ("0.4.7f12" vs
-// "0.4.7f12 Alternate") and leaves on any difference. The host sets that value once, in
-// OnLobbyCreated. Pressing the key flips it to the other branch's string and back. Players
+// The only cross-branch block is on the joining player's game: SteamLobbyService.LobbyEntered
+// compares the lobby's "version" data with its own Application.version ("0.4.9f5" vs
+// "0.4.9f5 Alternate") and leaves on any difference. The host sets that value once, in
+// LobbyCreated. Pressing the key flips it to the other branch's string and back. Players
 // already in the lobby aren't checked again, so flip it while the friend joins, then flip back.
 //
 // Whether the two builds then stay in sync over FishNet is what this switch is for finding out.
@@ -81,7 +81,7 @@ public static class CrossBranchTest
     }
 
     // The game writes its own version into every new lobby, so a new lobby starts switched off.
-    [HarmonyPostfix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyCreated))]
+    [HarmonyPostfix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
     private static void OnLobbyCreated_Postfix()
     {
         if (CrossBranchLobby.Handling || !_advertisingOther) return;

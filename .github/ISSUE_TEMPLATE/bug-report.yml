@@ -19,8 +19,8 @@ body:
     id: version
     attributes:
       label: BiggerLobbies version
-      description: Shown near the top of `MelonLoader\Latest.log`, for example `BiggerLobbies v2.2.0` or `BiggerLobbies (Mono) v2.2.0`.
-      placeholder: 2.2.0
+      description: Shown near the top of `MelonLoader\Latest.log`, for example `BiggerLobbies v2.3.0` or `BiggerLobbies (Mono) v2.3.0`.
+      placeholder: 2.3.0
     validations:
       required: true
   - type: dropdown
@@ -29,8 +29,8 @@ body:
       label: Game branch
       description: In Steam, open the game's Properties, then Betas. The log also shows it near the top as `Game Version`.
       options:
-        - Default (Game Version 0.4.7f12, BiggerLobbies_Il2cpp.dll)
-        - alternate / Mono (Game Version 0.4.7f12 Alternate, BiggerLobbies_Mono.dll)
+        - Default (Game Version 0.4.9f5, BiggerLobbies_Il2cpp.dll)
+        - alternate / Mono (Game Version 0.4.9f5 Alternate, BiggerLobbies_Mono.dll)
         - Not sure
     validations:
       required: true

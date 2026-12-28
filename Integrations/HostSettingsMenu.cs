@@ -275,10 +275,11 @@ public static class HostSettingsMenu
             var holder = new GameObject("Templates");
             holder.SetActive(false);
             holder.transform.SetParent(go.transform, false);
-            ui.LabelT = Keep(layout.Find("SettingsLabel"), holder);
-            ui.TextT = Keep(layout.Find("SettingsSlider/Label"), holder);
-            ui.ButtonT = Keep(layout.Find("BindingLabel/RestoreDefault"), holder);
-            ui.SliderT = Keep(layout.Find("SettingsSlider"), holder);
+            ui.LabelT = Keep(layout, "SettingsLabel", holder);
+            ui.TextT = Keep(layout, "Mouse Sensitivity/Label", holder);
+            ui.ButtonT = Keep(layout, "Keyboard and mouse bindings/Layout/Button", holder);
+            PlainButton(ui.ButtonT);
+            ui.SliderT = Keep(layout, "Mouse Sensitivity", holder);
         }
         for (int i = layout.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(layout.GetChild(i).gameObject);
 
@@ -296,12 +297,70 @@ public static class HostSettingsMenu
         return ms;
     }
 
-    private static GameObject Keep(Transform? t, GameObject holder)
+    private static GameObject Keep(Transform layout, string path, GameObject holder)
     {
-        if (t == null) throw new Exception("settings screen layout changed; a template is missing");
+        var t = layout.Find(path);
+        if (t == null) throw new Exception($"settings screen layout changed; '{path}' is missing");
         var copy = UnityEngine.Object.Instantiate(t.gameObject, holder.transform);
         copy.SetActive(true);
         return copy;
+    }
+
+    // The game's button is a layout of a background and a text that sizes itself to its label.
+    // Rows place and size their own buttons, so flatten it: one image, one text filling it.
+    private static void PlainButton(GameObject go)
+    {
+        foreach (var g in go.GetComponents<LayoutGroup>()) UnityEngine.Object.DestroyImmediate(g);
+        var img = go.GetComponent<Image>();
+        var bg = go.transform.Find("Background")?.GetComponent<Image>();
+        if (bg != null && bg.sprite != null)
+        {
+            img.sprite = bg.sprite;
+            img.type = bg.type;
+            img.pixelsPerUnitMultiplier = bg.pixelsPerUnitMultiplier;
+        }
+        // The game's image is see-through until hovered; ours shows its state by colour (Highlight).
+        img.enabled = true;
+        img.color = Color.white;
+        img.maskable = true;      // or it would show past the ends of a scrolled list
+        img.material = null;
+        var b = go.GetComponent<Button>();
+        b.targetGraphic = img;
+        b.transition = Selectable.Transition.ColorTint;
+        var colors = b.colors;
+        colors.normalColor = colors.selectedColor = Grey;
+        colors.highlightedColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+        colors.pressedColor = new Color(0.33f, 0.33f, 0.33f, 1f);
+        colors.disabledColor = new Color(0.439f, 0.439f, 0.439f, 0.4f);
+        colors.colorMultiplier = 1f;
+        b.colors = colors;
+        var text = go.GetComponentInChildren<TextMeshProUGUI>(true);
+        for (int i = go.transform.childCount - 1; i >= 0; i--)
+        {
+            var c = go.transform.GetChild(i);
+            if (text == null || c != text.transform) UnityEngine.Object.DestroyImmediate(c.gameObject);
+        }
+        if (text == null) return;
+        var rt = text.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        text.alignment = TextAlignmentOptions.Center;
+        text.fontStyle = FontStyles.Normal;
+    }
+
+    // The game's labels fill in their own translated text whenever they're enabled; without
+    // this they'd overwrite ours.
+    private static bool Unlocalize(GameObject go)
+    {
+        bool any = false;
+        foreach (var c in go.GetComponents<MonoBehaviour>())
+        {
+            if (c == null || !Shim.TypeOf(c).Name.EndsWith("LocalizeStringEvent")) continue;
+            UnityEngine.Object.DestroyImmediate(c);
+            any = true;
+        }
+        return any;
     }
 
     // Remove the game's scripts from the clone (settings logic, gamepad navigation), keeping
@@ -318,6 +377,7 @@ public static class HostSettingsMenu
             if (KeepScripts.Contains(name)) continue;
             UnityEngine.Object.DestroyImmediate(c);
         }
+        foreach (var t in go.GetComponentsInChildren<TextMeshProUGUI>(true)) Unlocalize(t.gameObject);
         // Gamepad selection frames: the scripts that toggled them are gone, so hide them.
         foreach (var t in go.GetComponentsInChildren<Transform>(true))
             if (t.name == "Selected Frame" || t.name == "SelectedFrame") t.gameObject.SetActive(false);
@@ -369,7 +429,10 @@ public static class HostSettingsMenu
         go.name = "HostSettings";
         go.transform.SetSiblingIndex(settingsBtn.GetSiblingIndex() + 1);
         foreach (var t in go.GetComponentsInChildren<TextMeshProUGUI>(true))
-            if (t.text == "Settings") t.text = "Host settings";
+        {
+            bool english = t.text == "Settings";
+            if (Unlocalize(t.gameObject) || english) t.text = "Host settings";
+        }
         var btn = go.GetComponent<Button>();
         btn.onClick = new Button.ButtonClickedEvent();
         btn.onClick.AddListener((UnityAction)(() => Open(ui)));
@@ -1008,7 +1071,7 @@ public static class HostSettingsMenu
 
         Section(ui, L, "Other branches", out var xrow);
         ui.BranchInvite = RightBtn(ui, xrow, "Invite (other branch)", 0, 220, () => SetStatus(ui, CrossBranchLobby.OpenInvite()));
-        Hint(ui, L, $"Let friends on {CrossBranchLobby.OtherBranchName()} join your game, without the mod. Invite them with the button, or they use Join Game twice: the first try shows Version Mismatch, the second within 15 s gets in. Back up your save first", LabelX);
+        Hint(ui, L, $"Let friends on {CrossBranchLobby.OtherBranchName()} join your game, without the mod. Invite them with the button, or they use Join Game twice: the first try shows Version mismatch, the second within 15 s gets in. Back up your save first", LabelX);
         Spacer(ui, L, 0);
         var xr = Row(ui, L, RowH);
         Text(ui, xr, "Accept other branches", LabelX, ControlX - LabelX - 8);

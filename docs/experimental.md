@@ -15,7 +15,7 @@ Back up your save before you try either one, and [tell us how it went](#tell-us-
 Players get into your game through a Steam lobby. These features open up to two extra, hidden Steam lobbies next to yours. Every lobby leads into the same game, so a player who joins through one is an ordinary player once they're in: they sleep, trade and save like everyone else.
 
 - **One shared size.** All your lobbies count towards your one lobby size, so the extra lobbies never let in more people than you set.
-- **One state.** The extra lobbies copy yours: when your save is ready, the join messages, and kick and ban notices.
+- **One state.** The extra lobbies copy yours: whether you're loading or in the game, and kick and ban notices.
 - **Clean exit.** An extra lobby you no longer need stops taking new players and closes once it's empty. Nobody gets cut off mid-game.
 - **Join Game reaches one lobby.** Steam's **Join Game** on your profile always leads to your main lobby; hidden lobbies can't be its target. That's why each feature gets its own way in, below.
 
@@ -40,7 +40,7 @@ The line under the slider shows how many players are in, out of your size, and h
 
 ## Playing across branches
 
-Schedule I 0.4.7 is on two Steam branches: the default one, and `alternate` (Mono). Normally a player on the other branch gets "Version Mismatch" from the game itself. With **Accept other branches** on, they can join your game, and they don't need the mod.
+Schedule I 0.4.9 is on two Steam branches: the default one, and `alternate` (Mono). Normally a player on the other branch gets "Version mismatch" from the game itself. With **Accept other branches** on, they can join your game, and they don't need the mod.
 
 1. On the Experimental tab, set **Accept other branches** to On.
 2. Host a save. An extra lobby for the other branch opens as it loads.
@@ -49,7 +49,7 @@ Schedule I 0.4.7 is on two Steam branches: the default one, and `alternate` (Mon
 | How a player on the other branch gets in | What happens |
 |---|---|
 | **Invite (other branch)** | They join straight away |
-| Steam's Join Game | They see "Version Mismatch" once. Your lobby then accepts their branch for 15 seconds, so their second try works |
+| Steam's Join Game | They see "Version mismatch" once. Your lobby then accepts their branch for 15 seconds, so their second try works |
 
 During those 15 seconds a friend on your own branch who tries Join Game gets the same message once, and their retry works too.
 

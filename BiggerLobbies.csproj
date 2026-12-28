@@ -40,12 +40,6 @@
 	</PropertyGroup>
 
 	<ItemGroup Condition="'$(Configuration)'=='Il2cpp'">
-		<Reference Include="Il2CppAeLa.EasyFeedback">
-			<HintPath>$(ManagedPath)\Il2CppAeLa.EasyFeedback.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppAeLa.EasyFeedback.InputSystemSupport">
-			<HintPath>$(ManagedPath)\Il2CppAeLa.EasyFeedback.InputSystemSupport.dll</HintPath>
-		</Reference>
 		<Reference Include="Il2CppAmplifyImpostors">
 			<HintPath>$(ManagedPath)\Il2CppAmplifyImpostors.dll</HintPath>
 		</Reference>
@@ -64,23 +58,14 @@
 		<Reference Include="Il2CppAstarPathfindingProject">
 			<HintPath>$(ManagedPath)\Il2CppAstarPathfindingProject.dll</HintPath>
 		</Reference>
-		<Reference Include="Il2CppCinemachine">
-			<HintPath>$(ManagedPath)\Il2CppCinemachine.dll</HintPath>
-		</Reference>
 		<Reference Include="Il2Cppcom.rlabrecque.steamworks.net">
 			<HintPath>$(ManagedPath)\Il2Cppcom.rlabrecque.steamworks.net.dll</HintPath>
 		</Reference>
 		<Reference Include="Il2CppCorgiGodRays">
 			<HintPath>$(ManagedPath)\Il2CppCorgiGodRays.dll</HintPath>
 		</Reference>
-		<Reference Include="Il2CppEasyButtons">
-			<HintPath>$(ManagedPath)\Il2CppEasyButtons.dll</HintPath>
-		</Reference>
 		<Reference Include="Il2CppEdgegap">
 			<HintPath>$(ManagedPath)\Il2CppEdgegap.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppFishNet.Demos">
-			<HintPath>$(ManagedPath)\Il2CppFishNet.Demos.dll</HintPath>
 		</Reference>
 		<Reference Include="Il2CppFishNet.Runtime">
 			<HintPath>$(ManagedPath)\Il2CppFishNet.Runtime.dll</HintPath>
@@ -90,18 +75,6 @@
 		</Reference>
 		<Reference Include="Il2CppGameKit.Utilities">
 			<HintPath>$(ManagedPath)\Il2CppGameKit.Utilities.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppHBAO.Demo.Runtime">
-			<HintPath>$(ManagedPath)\Il2CppHBAO.Demo.Runtime.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppHBAO.Demo.Universal.Runtime">
-			<HintPath>$(ManagedPath)\Il2CppHBAO.Demo.Universal.Runtime.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppHBAO.Runtime">
-			<HintPath>$(ManagedPath)\Il2CppHBAO.Runtime.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppHBAO.Universal.Runtime">
-			<HintPath>$(ManagedPath)\Il2CppHBAO.Universal.Runtime.dll</HintPath>
 		</Reference>
 		<Reference Include="Il2CppHSVPicker">
 			<HintPath>$(ManagedPath)\Il2CppHSVPicker.dll</HintPath>
@@ -124,23 +97,14 @@
 		<Reference Include="Il2CppPathfinding.Poly2Tri">
 			<HintPath>$(ManagedPath)\Il2CppPathfinding.Poly2Tri.dll</HintPath>
 		</Reference>
-		<Reference Include="Il2CppRadiantGI">
-			<HintPath>$(ManagedPath)\Il2CppRadiantGI.dll</HintPath>
-		</Reference>
 		<Reference Include="Il2CppRootMotion">
 			<HintPath>$(ManagedPath)\Il2CppRootMotion.dll</HintPath>
 		</Reference>
 		<Reference Include="Il2CppRuntimePreviewGenerator.Runtime">
 			<HintPath>$(ManagedPath)\Il2CppRuntimePreviewGenerator.Runtime.dll</HintPath>
 		</Reference>
-		<Reference Include="Il2Cppsc.stylizedgrass.runtime">
-			<HintPath>$(ManagedPath)\Il2Cppsc.stylizedgrass.runtime.dll</HintPath>
-		</Reference>
 		<Reference Include="Il2Cppsc.stylizedwater2.runtime">
 			<HintPath>$(ManagedPath)\Il2Cppsc.stylizedwater2.runtime.dll</HintPath>
-		</Reference>
-		<Reference Include="Il2CppStylizedWaterForURP">
-			<HintPath>$(ManagedPath)\Il2CppStylizedWaterForURP.dll</HintPath>
 		</Reference>
 		<Reference Include="Unity.AI.Navigation">
 			<HintPath>$(ManagedPath)\Unity.AI.Navigation.dll</HintPath>
@@ -163,14 +127,8 @@
 		<Reference Include="Unity.InputSystem.ForUI">
 			<HintPath>$(ManagedPath)\Unity.InputSystem.ForUI.dll</HintPath>
 		</Reference>
-		<Reference Include="Unity.InputSystem.RebindingUI">
-			<HintPath>$(ManagedPath)\Unity.InputSystem.RebindingUI.dll</HintPath>
-		</Reference>
 		<Reference Include="Unity.Mathematics">
 			<HintPath>$(ManagedPath)\Unity.Mathematics.dll</HintPath>
-		</Reference>
-		<Reference Include="Unity.Postprocessing.Runtime">
-			<HintPath>$(ManagedPath)\Unity.Postprocessing.Runtime.dll</HintPath>
 		</Reference>
 		<Reference Include="Unity.RenderPipelines.Core.Runtime">
 			<HintPath>$(ManagedPath)\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
@@ -430,6 +388,9 @@
 		<Reference Include="Il2CppInterop.Runtime">
 			<HintPath>$(MelonLoaderPath)\Il2CppInterop.Runtime.dll</HintPath>
 		</Reference>
+		<Reference Include="Unity.Localization">
+			<HintPath>$(ManagedPath)\Unity.Localization.dll</HintPath>
+		</Reference>
 	</ItemGroup>
 
 	<!-- Mono references: every game/Unity DLL in Managed, minus the runtime's own libraries
@@ -448,6 +409,7 @@
 	  <Compile Include="Core.cs" />
 	  <Compile Include="Integrations\LobbyPatches.cs" />
 	  <Compile Include="Integrations\LobbyDedupePatches.cs" />
+	  <Compile Include="Integrations\LobbyChat.cs" />
 	  <Compile Include="Integrations\DiagnosticPatches.cs" />
 	  <Compile Include="Integrations\AutoSave.cs" />
 	  <Compile Include="Integrations\GrowSyncFix.cs" />

@@ -84,7 +84,7 @@ public static class DebugTour
         var lm = Singleton<LoadManager>.Instance;
         if (last == null || lm == null) { MelonLogger.Warning("[tour] no save to load; stopping"); yield break; }
         Utils.Log.Info($"[tour] loading the last save: {last.SavePath}");
-        try { lm.StartGame(last, false, true); }
+        try { lm.StartGame(last); }
         catch (Exception e) { MelonLogger.Warning($"[tour] couldn't load the save: {e.Message}"); }
     }
 

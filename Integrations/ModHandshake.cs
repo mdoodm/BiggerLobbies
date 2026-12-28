@@ -116,7 +116,7 @@ public static class ModHandshake
     // --- Client ----------------------------------------------------------------------
 
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyEntered))]
+    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyEntered))]
     private static void OnLobbyEntered_Postfix(LobbyEnter_t result)
     {
         try
@@ -146,9 +146,8 @@ public static class ModHandshake
 
     // --- Host ------------------------------------------------------------------------
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyChatMessage))]
-    private static void OnLobbyChatMessage_Postfix(LobbyChatMsg_t result)
+    // From LobbyChat, for every chat message in a lobby we're in.
+    internal static void OnChat(LobbyChatMsg_t result)
     {
         try
         {

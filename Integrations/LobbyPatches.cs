@@ -7,14 +7,14 @@ using static BiggerLobbies.Utils.Constants;
 
 namespace BiggerLobbies.Integrations;
 
-// Game 0.4.7 moved the Steam lobby logic from Lobby into SteamLobbyService,
-// and made Lobby.PlayerLimit a static field the game itself uses.
+// The Steam lobby logic is in SteamLobbyService (since game 0.4.7); 0.4.9 renamed its
+// callbacks and gave the lobby screen its own slot type and a translated title.
 [HarmonyPatch]
 public static class LobbyHarmonyPatches
 {
     // --- Lobby ---------------------------------------------------------------
 
-    // NOTE: Lobby.PlayerLimit must NOT be written: in 0.4.7 it is a compile-time
+    // NOTE: Lobby.PlayerLimit must NOT be written: it is a compile-time
     // constant in IL2CPP and il2cpp_field_static_set_value crashes the game.
 
     // The game's own invite check uses the constant limit, so replace it.
@@ -90,7 +90,7 @@ public static class LobbyHarmonyPatches
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyCreated))]
+    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
     private static void Service_OnLobbyCreated_Postfix(LobbyCreated_t result)
     {
         try
@@ -135,41 +135,57 @@ public static class LobbyHarmonyPatches
     private static void ExpandSlots(LobbyInterface ui)
     {
         _ui = ui;
-        var grid = ui.GetComponentInChildren<GridLayoutGroup>(true);
+        // Start from the game's own slots: the row holds other things too (Invite, a spinner).
+        var slots = ui.PlayerSlots;
+        int existing = slots?.Length ?? 0;
+        if (slots == null || existing == 0 || slots[existing - 1] == null) { MelonLogger.Warning("Lobby UI has no player slot to clone"); return; }
+        var template = slots[existing - 1].gameObject;
+        var row = template.transform.parent;
+        var grid = row.GetComponent<GridLayoutGroup>();
         if (grid == null) { MelonLogger.Error("Could not find GridLayoutGroup in LobbyInterface"); return; }
-        var entries = grid.transform;
-        if (entries.childCount < 2) { MelonLogger.Warning("Lobby UI has no player slot to clone"); return; }
 
-        int existing = entries.childCount - 1; // child 0 is not a player slot
-        var template = entries.GetChild(1);
         // One slot per place in this Steam lobby; overflow lobbies don't show on this screen.
-        for (int i = existing; i < LobbySize.SteamLimit(LobbySize.MaxPlayers); i++)
+        int want = LobbySize.SteamLimit(LobbySize.MaxPlayers);
+        if (want > existing)
         {
-            var go = UnityEngine.Object.Instantiate(template.gameObject, entries);
-            go.name = $"{template.gameObject.name} ({entries.childCount - 1})";
+            var all = Shim.Slots(want);
+            for (int i = 0; i < existing; i++) all[i] = slots[i];
+            for (int i = existing; i < want; i++)
+            {
+                var go = UnityEngine.Object.Instantiate(template, row);
+                go.name = $"BiggerLobbies slot {i + 1}";
+                all[i] = go.GetComponent<LobbyEntryUI>();
+            }
+            // The game keeps its slots in reverse in the row. Put them in order, first player first.
+            int at = int.MaxValue;
+            for (int i = 0; i < existing; i++) at = Math.Min(at, all[i].transform.GetSiblingIndex());
+            for (int i = 0; i < want; i++) all[i].transform.SetSiblingIndex(at + i);
+            ui.PlayerSlots = all;
         }
 
-        LobbySize.RememberGrid(grid);
-
-        int slotCount = entries.childCount - 1;
-        var slots = Shim.Rects(slotCount);
-        for (int j = 1; j < entries.childCount; j++)
-            slots[j - 1] = entries.GetChild(j).GetComponent<RectTransform>();
-        ui.PlayerSlots = slots;
+        LobbySize.RememberGrid(grid, ui.InviteButton);
         UpdateTitle(ui);
         try { ui.UpdateUI(); } catch { }
     }
 
     private static void UpdateTitle(LobbyInterface ui, int hidden = 0, int fake = 0)
     {
-        if (ui.Lobby == null || ui.LobbyTitle == null) return;
+        var title = ui._lobbyTitle;
+        if (ui.Lobby == null || title == null) return;
         string more = hidden > 0 ? $" +{hidden}" : "";
         string test = fake > 0 ? " [test]" : "";
-        if (LobbySize.MaxPlayers > LobbySize.Tested) ui.LobbyTitle.enableWordWrapping = false;
-        ui.LobbyTitle.text = $"Lobby ({ui.Lobby.PlayerCount + fake}/{LobbySize.MaxPlayers}){more}{test}";
+        if (LobbySize.MaxPlayers > LobbySize.Tested)
+        {
+            var text = title.GetComponent<TextMeshProUGUI>();
+            if (text != null) text.enableWordWrapping = false;
+        }
+        // The title is a translated "Lobby ({Current}/{Capacity})"; fill in its placeholders so it
+        // stays in the player's language. The extras go inside the brackets.
+        title.SetReplacement("Current", (ui.Lobby.PlayerCount + fake).ToString());
+        title.SetReplacement("Capacity", $"{LobbySize.MaxPlayers}{more}{test}");
     }
 
-    private static int CountActive(RectArray? slots)
+    private static int CountActive(SlotArray? slots)
     {
         int n = 0;
         if (slots != null)
@@ -210,7 +226,10 @@ public static class LobbyHarmonyPatches
         {
             // Before a lobby exists IsHost is false; leave the game's own visibility alone then.
             if (__instance.Lobby == null || __instance.InviteButton == null || !__instance.Lobby.IsInLobby) return;
-            __instance.InviteButton.gameObject.SetActive(__instance.Lobby.IsHost && __instance.Lobby.PlayerCount < LobbySize.MaxPlayers);
+            // Same checks as the game's CanCurrentlyInvite, with our size instead of its 4.
+            var lobby = __instance.Lobby;
+            __instance.InviteButton.gameObject.SetActive(lobby.IsHost && lobby.PlayerCount < LobbySize.MaxPlayers
+                && !lobby.IsLobbyCreationInProgress && !lobby.IsLobbyJoinInProgress);
         }
         catch (Exception e) { MelonLogger.Error($"Failed to patch UpdateButtons: {e}"); }
     }

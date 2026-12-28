@@ -18,8 +18,8 @@ namespace BiggerLobbies.Integrations;
 // leave or rejoin the Steam lobby, or the host lets them in again; banned players stay hidden.
 //
 // Client with this mod: a notice from the lobby owner naming us takes us back to the
-// main menu with a clear popup and leaves the lobby. Vanilla clients log the line and
-// ignore it (the game only acts on "ready", "load_tutorial" and "host_loading").
+// main menu with a clear popup and leaves the lobby. Vanilla clients never see it: the game
+// doesn't read the lobby chat (since 0.4.9), so LobbyChat listens for it here.
 [HarmonyPatch]
 public static class KickNotice
 {
@@ -157,9 +157,8 @@ public static class KickNotice
     private static float _noticeAt = -999f;
     private static bool Recent => _notice != null && Time.realtimeSinceStartup - _noticeAt < 30f;
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyChatMessage))]
-    private static void OnLobbyChatMessage_Postfix(LobbyChatMsg_t result)
+    // From LobbyChat, for every chat message in a lobby we're in.
+    internal static void OnChat(LobbyChatMsg_t result)
     {
         try
         {
@@ -227,14 +226,37 @@ public static class KickNotice
             var lm = Singleton<LoadManager>.Instance;
             if (lm != null && lm.IsGameLoaded && !lm.IsLoading)
             {
-                lm.ExitToMenu(null, _notice, false); // leaves the lobby too
+                lm.ExitToMenu(false); // leaves the lobby too
+                MelonCoroutines.Start(ShowInMenu(_notice));
                 return;
             }
-            if (lm != null && lm.IsLoading) return; // the failed load returns to the menu; its popup is replaced below
+            // The failed load returns to the menu; its popup is replaced below, or ours opens after it.
+            if (lm != null && lm.IsLoading) { MelonCoroutines.Start(ShowInMenu(_notice)); return; }
             try { Singleton<Lobby>.Instance?.LeaveLobby(); } catch { }
             Singleton<MainMenuPopup>.Instance?.Open(_notice);
         }
         catch (Exception e) { MelonLogger.Warning($"Couldn't return to the menu: {e.Message}"); }
+    }
+
+    // The game can only queue its own popups for the menu (0.4.9), so wait for the menu here.
+    private static IEnumerator ShowInMenu(MainMenuPopup.Data notice)
+    {
+        float deadline = Time.realtimeSinceStartup + 60f;
+        while (Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+            bool ready = false;
+            try
+            {
+                if (_notice != notice) yield break;   // already shown in place of an error popup, or replaced
+                var lm = Singleton<LoadManager>.Instance;
+                ready = lm != null && !lm.IsLoading && !lm.IsGameLoaded
+                    && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Menu";
+                if (ready) Singleton<MainMenuPopup>.Instance?.Open(notice);
+            }
+            catch (Exception e) { MelonLogger.Warning($"Couldn't show the host's notice: {e.Message}"); yield break; }
+            if (ready) yield break;
+        }
     }
 
     // The disconnect that follows makes the game show its own error popup

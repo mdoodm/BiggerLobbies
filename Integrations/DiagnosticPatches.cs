@@ -30,11 +30,8 @@ public static class DiagnosticPatches
     private static void Lobby_TryOpenInvite(Lobby __instance) =>
         Log(() => $"Lobby.TryOpenInviteInterface lobby={Id(__instance)} inLobby={__instance.IsInLobby} count={__instance.PlayerCount}");
 
-    [HarmonyPrefix, HarmonyPatch(typeof(Lobby), nameof(Lobby.SendLobbyMessage))]
-    private static void Lobby_SendLobbyMessage(string message) => Log(() => $"Lobby.SendLobbyMessage '{message}'");
-
-    [HarmonyPrefix, HarmonyPatch(typeof(Lobby), nameof(Lobby.SetLobbyData))]
-    private static void Lobby_SetLobbyData(string key, string value) => Log(() => $"Lobby.SetLobbyData {key}={value}");
+    [HarmonyPrefix, HarmonyPatch(typeof(Lobby), nameof(Lobby.SetLobbyState))]
+    private static void Lobby_SetLobbyState(ELobbyState newState) => Log(() => $"Lobby.SetLobbyState {newState}");
 
     [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.Initialize))]
     private static void Svc_Initialize(SteamLobbyService __instance) => Log(() => $"Svc.Initialize service={Id(__instance)}");
@@ -43,23 +40,19 @@ public static class DiagnosticPatches
     private static void Svc_CreateLobby(SteamLobbyService __instance, int maxPlayers) =>
         Log(() => $"Svc.CreateLobby service={Id(__instance)} maxPlayers={maxPlayers} inLobby={__instance.IsInLobby}");
 
-    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyCreated))]
-    private static void Svc_OnLobbyCreated(SteamLobbyService __instance, LobbyCreated_t result) =>
-        Log(() => $"Svc.OnLobbyCreated service={Id(__instance)} lobby={result.m_ulSteamIDLobby} result={result.m_eResult}");
+    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
+    private static void Svc_LobbyCreated(SteamLobbyService __instance, LobbyCreated_t result) =>
+        Log(() => $"Svc.LobbyCreated service={Id(__instance)} lobby={result.m_ulSteamIDLobby} result={result.m_eResult}");
 
-    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyEntered))]
-    private static void Svc_OnLobbyEntered(SteamLobbyService __instance, LobbyEnter_t result) =>
-        Log(() => $"Svc.OnLobbyEntered service={Id(__instance)} lobby={result.m_ulSteamIDLobby} response={result.m_EChatRoomEnterResponse}");
+    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyEntered))]
+    private static void Svc_LobbyEntered(SteamLobbyService __instance, LobbyEnter_t result) =>
+        Log(() => $"Svc.LobbyEntered service={Id(__instance)} lobby={result.m_ulSteamIDLobby} response={result.m_EChatRoomEnterResponse}");
 
     [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.JoinLobby))]
     private static void Svc_JoinLobby(SteamLobbyService __instance) => Log(() => $"Svc.JoinLobby service={Id(__instance)}");
 
     [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LeaveLobby))]
     private static void Svc_LeaveLobby(SteamLobbyService __instance) => Log(() => $"Svc.LeaveLobby service={Id(__instance)}");
-
-    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.SendMessage))]
-    private static void Svc_SendMessage(SteamLobbyService __instance, string message) =>
-        Log(() => $"Svc.SendMessage service={Id(__instance)} '{message}' lobby={__instance._lobbySteamID.m_SteamID}");
 
     [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.SetLobbyData))]
     private static void Svc_SetLobbyData(SteamLobbyService __instance, string key, string value) =>
@@ -72,6 +65,7 @@ public static class DiagnosticPatches
     [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.PlayerEnterOrLeave))]
     private static void Svc_PlayerEnterOrLeave(SteamLobbyService __instance) => Log(() => $"Svc.PlayerEnterOrLeave service={Id(__instance)}");
 
-    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyChatMessage))]
-    private static void Svc_OnChat(SteamLobbyService __instance) => Log(() => $"Svc.OnLobbyChatMessage service={Id(__instance)}");
+    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyDataUpdate))]
+    private static void Svc_OnLobbyDataUpdate(SteamLobbyService __instance, LobbyDataUpdate_t result) =>
+        Log(() => $"Svc.OnLobbyDataUpdate service={Id(__instance)} lobby={result.m_ulSteamIDLobby} state={__instance.CurrentLobbyState}");
 }

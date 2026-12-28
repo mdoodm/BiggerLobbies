@@ -213,9 +213,11 @@ public static class LobbySize
     private static bool _inviteHadIgnoreLayout;
     private static bool _inviteAddedLayoutElement;
     private static RectTransform? _invite;
+    private static UnityEngine.UI.Button? _inviteButton;
 
-    public static void RememberGrid(GridLayoutGroup grid)
+    public static void RememberGrid(GridLayoutGroup grid, UnityEngine.UI.Button? inviteButton)
     {
+        _inviteButton = inviteButton;
         if (grid != _grid) _tableApplied = false; // new lobby screen: its layout is untouched
         _grid = grid;
         if (!_tableApplied) // don't capture our own table settings as the originals
@@ -239,7 +241,7 @@ public static class LobbySize
 
     /// <summary>Turns on placeholder slots after the real players; returns how many were added
     /// (including any beyond the slots that exist, so the title can count them).</summary>
-    public static int ShowFakePlayers(RectArray? slots)
+    public static int ShowFakePlayers(SlotArray? slots)
     {
         int want = FakePlayers;
         if (want <= 0 || slots == null) return 0;
@@ -253,7 +255,7 @@ public static class LobbySize
             if (Showcase.TrySlotFace(added, out var face))
                 try
                 {
-                    var img = s.Find("Frame/Avatar")?.GetComponent<UnityEngine.UI.RawImage>();
+                    var img = s.Avatar;
                     if (img != null)
                     {
                         Avatars.ShowSprite(img, face);
@@ -268,18 +270,18 @@ public static class LobbySize
         return want; // slots past MaxPlayers can't be shown; they count as "+N more"
     }
 
-    // The invite button is the grid's first child, so it would take a table cell and push
+    // The invite button is in the grid too, so it would take a table cell and push
     // the 100th player onto a sixth row. Take it out of the layout and park it just left of
     // the first row (where it sat before, one cell further out).
     private static void MoveInviteOutOfTable()
     {
         try
         {
-            if (_grid == null || _grid.transform.childCount == 0) return;
+            if (_grid == null || _inviteButton == null) return;
             var gridRT = _grid.GetComponent<RectTransform>();
             LayoutRebuilder.ForceRebuildLayoutImmediate(gridRT);
-            var invite = _grid.transform.GetChild(0).GetComponent<RectTransform>();
-            if (invite == null) return;
+            var invite = _inviteButton.GetComponent<RectTransform>();
+            if (invite == null || invite.parent != _grid.transform) return;
             _invite = invite;
             Vector2 first = invite.anchoredPosition;          // cell 0 of the table
             var le = invite.GetComponent<LayoutElement>();
@@ -321,7 +323,7 @@ public static class LobbySize
     }
 
     /// <summary>Lays the shown slots out as rows of 20; returns how many players aren't shown.</summary>
-    public static int FitRow(RectArray? slots)
+    public static int FitRow(SlotArray? slots)
     {
         if (_grid == null || slots == null) return 0;
         int active = 0;

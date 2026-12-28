@@ -11,22 +11,21 @@ namespace BiggerLobbies.Integrations;
 //
 //  - Cross-branch play (CrossBranchLobby): friends on the other Steam branch (Il2Cpp default
 //    vs Mono alternate) join too. A joining player's game leaves any lobby whose "version"
-//    isn't exactly its own (SteamLobbyService.OnLobbyEntered), and a lobby holds one value per
+//    isn't exactly its own (SteamLobbyService.LobbyEntered), and a lobby holds one value per
 //    key, so one extra lobby carries the other branch's version.
 //  - Large lobbies (LobbySize.LargeLobbies): Steam caps one lobby at 250 members, so up to two
 //    extra lobbies with your own version take the places past 250.
 //
 // The two are never on together. Extra lobbies are invisible (Steam allows one normal lobby
 // plus a couple of invisible ones per account). Everything in them copies the main lobby:
-// "ready", "host_loading" and the rest of the lobby data once a second, and every lobby chat
-// message straight away (the game's "ready"/"host_loading", kick and ban notices). Their
+// the game's "lobbyState" and the rest of the lobby data (once a second, and as soon as the
+// state changes), and the mod's own chat messages (kick and ban notices). Their
 // owner is you, so a player who enters one connects to your game like everyone else; after
 // that the game never looks at Steam lobbies again (sleeping, the map and so on use the
 // connected players).
 //
 // The game listens for every lobby's Steam events, not only its own lobby's. Left alone, it
-// would take an extra lobby for its own when it's created or entered, and read its chat with
-// the wrong lobby's message ids. The prefixes below skip the game's handlers for extra
+// would take an extra lobby for its own when it's created or entered. The prefixes below skip the game's handlers for extra
 // lobbies; other features check Handling to skip their own patches on the same events.
 //
 // All lobbies share one lobby size: each one's Steam limit leaves room only for the places
@@ -38,19 +37,19 @@ public static class CrossBranchLobby
     private const float PendingTimeout = 15f;
     private const float RetryAfter = 30f;
     private const float SyncEvery = 1f;
-    private const float ReadyDelay = 2f, ReadySpacing = 5f;
+    private const float RefreshDelay = 2f, RefreshSpacing = 5f;
     private const int MaxExtras = 2;
 
     // Lobby data copied from the main lobby. "version" is the one key that can differ.
-    private static readonly string[] Keys = { "owner", "host_loading", "ready", "load_tutorial", "max_players", "num_slots" };
+    private static readonly string[] Keys = { "owner", "lobbyState", "max_players", "num_slots" };
 
     private sealed class Extra
     {
         public ulong Id;
         public string Version = "";
         public bool Draining;           // no longer wanted: closes once empty
-        public bool ReadyPending;
-        public float LastReady = -999f;
+        public bool RefreshPending;
+        public float LastRefresh = -999f;
     }
 
     private static MelonPreferences_Entry<bool>? _entry;
@@ -81,7 +80,6 @@ public static class CrossBranchLobby
     // Lobbies we've left or closed; any late callback for them is swallowed.
     private static readonly HashSet<ulong> _closed = new();
     private static float _retryAt, _nextSync;
-    private static int _noMirror;
 
     /// <summary>True while one of the game's lobby handlers is running for an extra lobby.</summary>
     public static bool Handling { get; private set; }
@@ -137,10 +135,6 @@ public static class CrossBranchLobby
             ? mine.Substring(0, mine.Length - suffix.Length)
             : mine + suffix;
     }
-
-    /// <summary>Chat messages sent inside this scope stay in the main lobby (for per-lobby "ready" re-sends).</summary>
-    public static IDisposable NoMirror() { _noMirror++; return new Scope(); }
-    private sealed class Scope : IDisposable { public void Dispose() => _noMirror--; }
 
     public static bool IsExtra(ulong id) => id != 0 && Find(id) != null;
 
@@ -651,7 +645,7 @@ public static class CrossBranchLobby
     }
 
     [HarmonyPrefix, HarmonyPriority(Priority.First)]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyCreated))]
+    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
     private static bool OnLobbyCreated_Prefix(LobbyCreated_t result)
     {
         Handling = false;
@@ -675,7 +669,7 @@ public static class CrossBranchLobby
     }
 
     [HarmonyPrefix, HarmonyPriority(Priority.First)]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyEntered))]
+    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyEntered))]
     private static bool OnLobbyEntered_Prefix(LobbyEnter_t result)
     {
         Handling = false;
@@ -699,102 +693,70 @@ public static class CrossBranchLobby
             bool entered = (result.m_rgfChatMemberStateChange & 0x1u) != 0;
             Utils.Log.Info($"Extra lobby {e.Id}: {DepartedPlayers.NameOf(who)} ({who}) {(entered ? "joined" : "left")}");
             ApplyLimits();
-            if (entered) MaybeSendReady(e);
+            if (entered) MaybeRefresh(e);
         }
         catch (Exception ex) { MelonLogger.Warning($"Extra lobby: couldn't handle a member change: {ex.Message}"); }
         return false;
     }
 
-    [HarmonyPrefix, HarmonyPriority(Priority.First)]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyChatMessage))]
-    private static bool OnLobbyChatMessage_Prefix(LobbyChatMsg_t result)
-    {
-        Handling = IsExtra(result.m_ulSteamIDLobby);
-        return !Handling;
-    }
+    // Players in the extra lobbies follow the host by "lobbyState": copy a change straight away.
+    [HarmonyPostfix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.SetLobbyState))]
+    private static void SetLobbyState_Postfix() => _nextSync = 0f;
 
     // Postfixes run even when a prefix skipped the original; clear the flag after all of them.
     [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyCreated))]
+    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
     private static void OnLobbyCreated_Postfix() => Handling = false;
 
     [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyEntered))]
+    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyEntered))]
     private static void OnLobbyEntered_Postfix() => Handling = false;
 
     [HarmonyPostfix, HarmonyPriority(Priority.Last)]
     [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.PlayerEnterOrLeave))]
     private static void PlayerEnterOrLeave_Postfix() => Handling = false;
 
-    [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    [HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyChatMessage))]
-    private static void OnLobbyChatMessage_Postfix() => Handling = false;
-
     // --- Late joins into an extra lobby --------------------------------------------------------
 
     // Same as LateJoinFix, per extra lobby: past 4 members a vanilla client fails to read the
-    // member list as it enters and never reaches the "ready" check, so it needs the chat
-    // message. With 4 or fewer it joins from the lobby data by itself.
-    private static void MaybeSendReady(Extra e)
+    // member list as it enters, and connects when it hears the lobby's data changed.
+    private static void MaybeRefresh(Extra e)
     {
-        if (!LateJoinFix.Enabled || e.ReadyPending) return;
+        if (!LateJoinFix.Enabled || e.RefreshPending) return;
         var load = Singleton<LoadManager>.Instance;
         if (load == null || !load.IsGameLoaded) return;
-        e.ReadyPending = true;
-        MelonCoroutines.Start(SendReadySoon(e));
+        e.RefreshPending = true;
+        MelonCoroutines.Start(RefreshSoon(e));
     }
 
-    private static IEnumerator SendReadySoon(Extra e)
+    private static IEnumerator RefreshSoon(Extra e)
     {
         float now = UnityEngine.Time.realtimeSinceStartup;
-        float sendAt = Math.Max(now + ReadyDelay, e.LastReady + ReadySpacing);
+        float sendAt = Math.Max(now + RefreshDelay, e.LastRefresh + RefreshSpacing);
         while (UnityEngine.Time.realtimeSinceStartup < sendAt) yield return null;
-        e.ReadyPending = false;
+        e.RefreshPending = false;
         try
         {
             if (!_extras.Contains(e)) yield break;
-            var lobby = new CSteamID(e.Id);
-            // Like LateJoinFix's svc.PlayerCount: leave out players the mod hides after a kick or
-            // ban, or a stale member could push the count past 4 and make a client load twice.
-            int members = 0, n = SteamMatchmaking.GetNumLobbyMembers(lobby);
-            for (int i = 0; i < n; i++)
-                if (!KickNotice.IsHidden(SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID)) members++;
-            if (members <= Utils.Constants.VANILLA_LIMIT) yield break;
-            e.LastReady = UnityEngine.Time.realtimeSinceStartup;
-            SteamMatchmaking.SetLobbyData(lobby, "ready", "true");
-            SendText(lobby, "ready");
-            Utils.Log.Info($"Extra lobby {e.Id}: player joined mid-game; sent 'ready' so they can connect");
+            e.LastRefresh = UnityEngine.Time.realtimeSinceStartup;
+            LateJoinFix.Refresh(new CSteamID(e.Id));
+            Utils.Log.Info($"Extra lobby {e.Id}: player joined mid-game; refreshed its data so they can connect");
         }
-        catch (Exception ex) { MelonLogger.Warning($"Extra lobby: 'ready' re-send failed: {ex.Message}"); }
-    }
-
-    private static void SendText(CSteamID lobby, string text)
-    {
-        var bytes = Encoding.ASCII.GetBytes(text);
-        var buf = Shim.Bytes(bytes.Length + 1);
-        for (int i = 0; i < bytes.Length; i++) buf[i] = bytes[i];
-        _noMirror++;
-        try { SteamMatchmaking.SendLobbyChatMsg(lobby, buf, buf.Length); }
-        finally { _noMirror--; }
+        catch (Exception ex) { MelonLogger.Warning($"Extra lobby: late join refresh failed: {ex.Message}"); }
     }
 
     // --- Mirroring and cleanup on the raw Steam calls -----------------------------------------
 
-    // Every chat message to the main lobby goes to the extra lobbies too: the game's "ready"
-    // and "host_loading", and the mod's kick and ban notices. (Positional names: the parameter
+    // Every chat message to the main lobby goes to the extra lobbies too: the mod's kick and ban
+    // notices. (Positional names: the parameter
     // names differ between the two builds' Steamworks.)
     [HarmonyPostfix, HarmonyPatch(typeof(SteamMatchmaking), nameof(SteamMatchmaking.SendLobbyChatMsg))]
     private static void SendLobbyChatMsg_Postfix(CSteamID __0, ByteArray __1, int __2)
     {
-        if (_extras.Count == 0 || _noMirror > 0 || __0.m_SteamID != _main || __1 == null) return;
-        _noMirror++;
-        try
-        {
-            foreach (var e in _extras)
-                try { SteamMatchmaking.SendLobbyChatMsg(new CSteamID(e.Id), __1, __2); }
-                catch (Exception ex) { Log(() => $"chat mirror to {e.Id} failed: {ex.Message}"); }
-        }
-        finally { _noMirror--; }
+        if (_extras.Count == 0 || __0.m_SteamID != _main || __1 == null) return;
+        foreach (var e in _extras)   // these calls come back here, but not for the main lobby
+            try { SteamMatchmaking.SendLobbyChatMsg(new CSteamID(e.Id), __1, __2); }
+            catch (Exception ex) { Log(() => $"chat mirror to {e.Id} failed: {ex.Message}"); }
     }
 
     // Leaving the main lobby leaves the extra ones too.

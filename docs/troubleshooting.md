@@ -15,9 +15,13 @@ BiggerLobbies only writes warnings and errors by default. Most log lines quoted 
 
 ## The mod doesn't load
 
+### `Undefined target method … Service_OnLobbyCreated_Postfix`
+
+BiggerLobbies 2.2.0 or earlier on game 0.4.9 or later. Update to the [latest release](https://github.com/mdoodm/BiggerLobbies/releases/latest).
+
 ### `Undefined target method … Lobby_OnLobbyCreated_Postfix`
 
-You're running the original ifBars DLL, which doesn't work on game 0.4.7. Replace it with the one from the [latest release](https://github.com/mdoodm/BiggerLobbies/releases/latest). See [coming from ifBars](coming-from-ifbars.md).
+You're running the original ifBars DLL, which doesn't work on game 0.4.7 or later. Replace it with the one from the [latest release](https://github.com/mdoodm/BiggerLobbies/releases/latest). See [coming from ifBars](coming-from-ifbars.md).
 
 ### `Failed to load Melon 'BiggerLobbies_Il2cpp'` on the `alternate` branch
 
@@ -33,7 +37,7 @@ The DLL doesn't match your Steam branch, and nothing else is loaded. Usually Mel
 
 ### `Error Generating Interop Assemblies! (Pass11ComputeTypeSpecifics)`
 
-Default branch only. That MelonLoader install is too old for game 0.4.7. Update to v0.7.3, then delete these two folders so it rebuilds them on the next launch:
+Default branch only. That MelonLoader install is too old for the current game. Update to v0.7.3, then delete these two folders so it rebuilds them on the next launch:
 
 - `MelonLoader\Il2CppAssemblies`
 - `MelonLoader\Dependencies\Il2CppAssemblyGenerator`
@@ -42,7 +46,7 @@ If you use r2modman, check you launched with **Start modded** and not from Steam
 
 ### I updated, but nothing changed
 
-Check the top of `Latest.log` for the version, for example `BiggerLobbies v2.2.0` (or `BiggerLobbies (Mono) v2.2.0` on the `alternate` branch). If it's older, a mod manager may have put its own copy back: update the mod inside r2modman, or close r2modman before copying the DLL in by hand.
+Check the top of `Latest.log` for the version, for example `BiggerLobbies v2.3.0` (or `BiggerLobbies (Mono) v2.3.0` on the `alternate` branch). If it's older, a mod manager may have put its own copy back: update the mod inside r2modman, or close r2modman before copying the DLL in by hand.
 
 ## Host settings
 
@@ -60,15 +64,17 @@ Give back never makes items. It only returns what you still carry, matching the 
 
 ## Friends can't join
 
-### A friend gets "Version Mismatch"
+### A friend gets "Version mismatch"
 
-The host and that player are on different Steam branches: the popup shows `0.4.7f12` for the default branch and `0.4.7f12 Alternate` for Mono. The game itself refuses the join, with or without BiggerLobbies.
+The host and that player are on different game versions or Steam branches. The main menu shows the version: `0.4.9f5` for the default branch, and `0.4.9f5 Alternate` for Mono. The game itself refuses the join, with or without BiggerLobbies.
 
 Either put everyone on the same branch, under the game's **Properties**, then **Betas** in Steam, or turn on the experimental [Other branches](experimental.md#playing-across-branches) and invite them with **Invite (other branch)**. With it on, a player who uses **Join Game** gets the mismatch once and gets in on a second try within 15 seconds.
 
 ### A friend can't join after I've loaded in
 
 Make sure `AlwaysHostLobby` and `LateJoinEnabled` are on. Your game only accepts players if it started online; the log shows `Always host lobby: lobby ready; loading as host` when it did. When someone joins mid-game, the log shows `Player joined mid-game`.
+
+If your lobby has 5 or more players and your friend doesn't have BiggerLobbies, ask them to restart Schedule I and join again. A game that was already in a session can miss the signal to connect.
 
 ### Large lobbies: players past 250 can't get in
 

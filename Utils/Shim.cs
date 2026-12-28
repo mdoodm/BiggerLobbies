@@ -4,7 +4,7 @@
 global using ByteArray = byte[];
 global using UIntArray = uint[];
 global using SteamIdArray = Steamworks.CSteamID[];
-global using RectArray = UnityEngine.RectTransform[];
+global using SlotArray = ScheduleOne.UI.Multiplayer.LobbyEntryUI[];
 global using ClientMap = System.Collections.Generic.Dictionary<int, FishNet.Connection.NetworkConnection>;
 global using SteamTransport = FishySteamworks.FishySteamworks;
 global using ServerSocket = FishySteamworks.Server.ServerSocket;
@@ -12,7 +12,7 @@ global using ServerSocket = FishySteamworks.Server.ServerSocket;
 global using ByteArray = Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte>;
 global using UIntArray = Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<uint>;
 global using SteamIdArray = Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Il2CppSteamworks.CSteamID>;
-global using RectArray = Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UnityEngine.RectTransform>;
+global using SlotArray = Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppScheduleOne.UI.Multiplayer.LobbyEntryUI>;
 global using ClientMap = Il2CppSystem.Collections.Generic.Dictionary<int, Il2CppFishNet.Connection.NetworkConnection>;
 global using SteamTransport = Il2CppFishySteamworks.FishySteamworks;
 global using ServerSocket = Il2CppFishySteamworks.Server.ServerSocket;
@@ -48,7 +48,7 @@ namespace BiggerLobbies.Utils
         public static ByteArray Bytes(int n) => new byte[n];
         public static UIntArray UInts(int n) => new uint[n];
         public static SteamIdArray SteamIds(int n) => new Steamworks.CSteamID[n];
-        public static RectArray Rects(int n) => new UnityEngine.RectTransform[n];
+        public static SlotArray Slots(int n) => new ScheduleOne.UI.Multiplayer.LobbyEntryUI[n];
 
         /// <summary>Checked downcast: null when the object isn't a T.</summary>
         public static T? As<T>(this object? o) where T : class => o as T;
@@ -67,7 +67,7 @@ namespace BiggerLobbies.Utils
         public static ByteArray Bytes(int n) => new(n);
         public static UIntArray UInts(int n) => new(n);
         public static SteamIdArray SteamIds(int n) => new(n);
-        public static RectArray Rects(int n) => new(n);
+        public static SlotArray Slots(int n) => new(n);
 
         /// <summary>Checked downcast: null when the object isn't a T.</summary>
         public static T? As<T>(this Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase? o)

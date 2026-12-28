@@ -1,6 +1,26 @@
 # Changelog
 
-All versions are for **Schedule I 0.4.7** and need MelonLoader v0.7.3 or later. Only the host needs the mod. Up to 2.0.3 they were for the default (Il2Cpp) branch only; from 2.1.0 there's a build for each branch.
+Versions from 2.3.0 are for **Schedule I 0.4.9**; 2.2.0 and earlier are for **0.4.7** and don't work on 0.4.9. All need MelonLoader v0.7.3 or later. Only the host needs the mod. Up to 2.0.3 they were for the default (Il2Cpp) branch only; from 2.1.0 there's a build for each branch.
+
+## 2.3.0
+
+For **Schedule I 0.4.9**, on both Steam branches. The game rewrote its Steam lobby code and rearranged its settings screen, so 2.2.0 stops loading there: lobbies stay at 4 and Host settings is missing. This version needs 0.4.9; stay on 2.2.0 for 0.4.7.
+
+### Changed
+- Lobby hooks moved to the game's new lobby code.
+- **Late join** refreshes the lobby's data instead of re-sending the "ready" chat message, which the game no longer reads. It's sent for every mid-game join, and can't make anyone load twice.
+- Kick notices and the version and mod check read the lobby chat themselves, now that the game doesn't.
+- Extra lobbies (other branches, large lobbies) copy the game's new lobby state, as soon as it changes.
+- The lobby title stays in your language, now that the game is translated.
+- Build: references to libraries the game no longer ships are gone.
+
+### Fixed
+- Host settings works with the new settings screen, and its button is added in every language.
+- The invite button opens Steam's invite dialog with 4 or more players in the lobby.
+- If Steam creates your lobby too late and the save has already loaded solo, the mod drops that lobby without sending you back to the menu.
+
+### Known issue
+- Without the mod, a friend who was already in a running game and then joins a lobby with 5 or more players may stay in the menu. Restarting their game fixes it. Players with BiggerLobbies aren't affected.
 
 ## 2.2.0
 

@@ -50,7 +50,7 @@ public static class AlwaysHostLobby
     [HarmonyPatch(typeof(LoadManager), nameof(LoadManager.StartGame))]
     private static class StartGamePatch
     {
-        private static bool Prefix(LoadManager __instance, SaveInfo info, bool allowLoadStacking, bool allowSaveBackup)
+        private static bool Prefix(LoadManager __instance, SaveInfo info, bool useTugboat)
         {
             if (_resuming) return true;
             if (_waiting) return false; // a second click while we're waiting
@@ -70,7 +70,7 @@ public static class AlwaysHostLobby
                 Utils.Log.Info("Always host lobby: creating a Steam lobby before loading");
                 _waiting = true; _created = false; _failed = false; _abandonedUntil = 0f; _abandonedId = 0; _expectLate = false;
                 lobby.CreateLobby();
-                MelonCoroutines.Start(WaitThenLoad(__instance, info, allowLoadStacking, allowSaveBackup));
+                MelonCoroutines.Start(WaitThenLoad(__instance, info, useTugboat));
                 return false;
             }
             catch (Exception e)
@@ -82,20 +82,35 @@ public static class AlwaysHostLobby
         }
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyCreated))]
-    private static void OnLobbyCreated_Postfix(SteamLobbyService __instance, LobbyCreated_t result)
+    // A lobby that arrives after we gave up must never reach the game: it would take it as its
+    // own, and leaving it again sends a player who is in a save back to the menu (0.4.9). So
+    // these two prefixes leave it on Steam directly and skip the game's handlers.
+    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
+    private static bool LobbyCreated_Prefix(LobbyCreated_t result)
     {
-        if (CrossBranchLobby.Handling) return;
-        if (!_waiting)
-        {
-            if (Abandoned && _expectLate && result.m_eResult == EResult.k_EResultOK)
-            {
-                _expectLate = false;
-                _abandonedId = result.m_ulSteamIDLobby;
-                LeaveAbandonedLobby(__instance);
-            }
-            return;
-        }
+        if (CrossBranchLobby.Handling || _waiting || !Abandoned || !_expectLate) return true;
+        _expectLate = false;
+        LobbyDedupePatches.ClearCreationInProgress();
+        if (result.m_eResult != EResult.k_EResultOK) return false;
+        _abandonedId = result.m_ulSteamIDLobby;
+        LeaveOnSteam();
+        return false;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyEntered))]
+    private static bool LobbyEntered_Prefix(LobbyEnter_t result)
+    {
+        // Only our own abandoned lobby: a friend's lobby joined via invite has a different id.
+        if (CrossBranchLobby.Handling || _waiting || _abandonedId == 0 || !Abandoned) return true;
+        if (result.m_ulSteamIDLobby != _abandonedId) return true;
+        LeaveOnSteam();
+        return false;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.LobbyCreated))]
+    private static void LobbyCreated_Postfix(LobbyCreated_t result)
+    {
+        if (CrossBranchLobby.Handling || !_waiting) return;
         if (result.m_eResult == EResult.k_EResultOK) { _created = true; _abandonedId = result.m_ulSteamIDLobby; }
         else
         {
@@ -104,12 +119,14 @@ public static class AlwaysHostLobby
         }
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(SteamLobbyService), nameof(SteamLobbyService.OnLobbyEntered))]
-    private static void OnLobbyEntered_Postfix(SteamLobbyService __instance, LobbyEnter_t result)
+    private static void LeaveOnSteam()
     {
-        // Only our own abandoned lobby: a friend's lobby joined via invite has a different id.
-        if (CrossBranchLobby.Handling) return;
-        if (!_waiting && Abandoned && _abandonedId != 0 && result.m_ulSteamIDLobby == _abandonedId) LeaveAbandonedLobby(__instance);
+        try
+        {
+            SteamMatchmaking.LeaveLobby(new CSteamID(_abandonedId));
+            Utils.Log.Info("Always host lobby: left a lobby that was created after the timeout");
+        }
+        catch (Exception e) { MelonLogger.Warning($"Always host lobby: couldn't leave the late lobby: {e.Message}"); }
     }
 
     // Residual edge: if the user presses Invite (creating their own lobby) after the timeout but
@@ -119,6 +136,8 @@ public static class AlwaysHostLobby
     /// <summary>The user explicitly wants a lobby now: stop treating a late-created lobby as abandoned.</summary>
     internal static void CancelAbandon() { _expectLate = false; _abandonedUntil = 0f; _abandonedId = 0; }
 
+    // Only called before the save starts loading: leaving through the game while in a save would
+    // send the player to the menu.
     private static void LeaveAbandonedLobby(SteamLobbyService svc)
     {
         try
@@ -132,7 +151,7 @@ public static class AlwaysHostLobby
         catch (Exception e) { MelonLogger.Warning($"Always host lobby: couldn't leave the late lobby: {e.Message}"); }
     }
 
-    private static IEnumerator WaitThenLoad(LoadManager load, SaveInfo info, bool allowLoadStacking, bool allowSaveBackup)
+    private static IEnumerator WaitThenLoad(LoadManager load, SaveInfo info, bool useTugboat)
     {
         float deadline = UnityEngine.Time.realtimeSinceStartup + TimeoutSeconds;
         bool timedOut = false;
@@ -145,7 +164,8 @@ public static class AlwaysHostLobby
                 if (lobby != null)
                 {
                     var svc = lobby._lobbyService.As<SteamLobbyService>();
-                    inLobby = lobby.IsInLobby || (svc != null && svc.IsInLobby);
+                    // IsHost too: StartGame refuses to load in a lobby whose member list doesn't show us as host yet.
+                    inLobby = svc != null ? svc.IsInLobby && svc.IsHost : lobby.IsInLobby;
                 }
             }
             catch { }
@@ -174,7 +194,7 @@ public static class AlwaysHostLobby
             else _expectLate = true; // Steam may still answer; that lobby is ours
         }
         _resuming = true;
-        try { load.StartGame(info, allowLoadStacking, allowSaveBackup); }
+        try { load.StartGame(info, useTugboat); }
         catch (Exception e) { MelonLogger.Error($"Always host lobby: StartGame failed: {e}"); }
         finally { _resuming = false; }
     }
